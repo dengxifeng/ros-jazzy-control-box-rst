@@ -1,0 +1,21 @@
+Description: Fix copy-paste bug in EdgeCache::pushJacobian
+ pushJacobian() was calling _values.emplace_back() which returns
+ Eigen::VectorXd&, instead of _jacobians.emplace_back() which returns
+ Eigen::MatrixXd&. The implicit conversion from VectorXd& to MatrixXd
+ creates a temporary (rvalue) that cannot bind to the MatrixXd& return
+ type, causing a compile error with GCC 14 / Eigen 3.4.0.
+Bug: https://github.com/rst-tu-dortmund/control_box_rst/issues
+Author: Copilot <223556219+Copilot@users.noreply.github.com>
+Last-Update: 2026-05-20
+---
+--- a/src/optimization/include/corbo-optimization/hyper_graph/edge_cache.h
++++ b/src/optimization/include/corbo-optimization/hyper_graph/edge_cache.h
+@@ -75,7 +75,7 @@ class EdgeCache
+         PRINT_DEBUG_COND_ONCE(_jacobians.size() >= _values.capacity(),
+                               "EdgeCache::pushJacobian(): cache capacity reached; you might better reserve more space in advance.");
+ #if __cplusplus > 201402L
+-        return _values.emplace_back();
++        return _jacobians.emplace_back();
+ #else
+         _jacobians.emplace_back(value_dim, param_dim);
+         return _jacobians.back();
